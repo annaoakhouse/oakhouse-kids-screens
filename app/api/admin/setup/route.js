@@ -57,7 +57,7 @@ export async function GET(req) {
   // 2. Supabase
   if (env.NEXT_PUBLIC_SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
     const admin = createClient(supabaseUrl(), env.SUPABASE_SERVICE_ROLE_KEY.trim(), { auth: { persistSession: false } });
-    const runSchema = "In Supabase open SQL Editor → New query, paste all of supabase/schema.sql, and click Run.";
+    const runSchema = "In Supabase open SQL Editor → New query, paste all of supabase/schema.sql, and click Run. It's safe to run again.";
 
     const rooms = await admin.from("rooms").select("id").limit(1);
     if (rooms.error && /fetch failed|ENOTFOUND|Invalid API key|JWT/i.test(rooms.error.message)) {

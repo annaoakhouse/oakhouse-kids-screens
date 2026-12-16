@@ -52,6 +52,13 @@ drop policy if exists "read rooms" on public.rooms;
 create policy "read rooms" on public.rooms for select to anon, authenticated using (true);
 -- (room_secrets has no policies on purpose: only the server can read it.)
 
+-- Table permissions. Newer Supabase projects don't grant these automatically.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.rooms, public.lessons, public.room_secrets to service_role;
+grant select on public.rooms, public.lessons to anon, authenticated;
+revoke all on public.room_secrets from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on public.rooms, public.lessons from anon, authenticated;
+
 -- Push slide changes to TVs and phones instantly.
 alter table public.rooms replica identity full;
 do $$
