@@ -121,8 +121,13 @@ button { cursor: pointer; }
 .times-edit { display: flex; gap: 8px; flex-wrap: wrap; }
 .times-edit input { flex: 1 1 180px; }
 .day h3 { margin: 18px 0 4px; font: 400 26px/1.1 var(--script); color: var(--tomato); }
-.sched-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 2px solid var(--line); }
-.sched-time { font: 400 22px/1.1 var(--heading); }
+.sched-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 2px solid var(--line); }
+.window { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; margin: 4px 0 2px; font-size: 15px; }
+.window b { font: 400 18px/1 var(--heading); text-transform: uppercase; letter-spacing: .02em; margin-right: 4px; }
+.window-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; margin: 8px 0; }
+.services-line { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 15px; }
+.services-line .times-edit { flex: 1 1 100%; }
+.services-line .times-edit p { flex-basis: 100%; margin: 0; }
 .sched-title { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-weight: 700; font-size: 17px; }
 .sched-title a { color: var(--ink); }
 .sched-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

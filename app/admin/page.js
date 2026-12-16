@@ -193,18 +193,17 @@ function RoomCard({ room, onChange }) {
 
         {room.nextUp && (
           <p className="lesson-line next-up">
-            Next up:{" "}
-            <strong>
-              {new Date(room.nextUp.startsAt).toLocaleString(undefined, {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-              })}
-            </strong>{" "}
-            · {room.nextUp.title} ({room.nextUp.status === "prepared" ? "ready" : "scheduled"}) ·{" "}
-            <a href="/admin/schedule">Schedule</a>
+            {room.nextUp.status === "live" ? "Scheduled now: " : "Next up: "}
+            <strong>{room.nextUp.title}</strong>,{" "}
+            {room.nextUp.status === "live" ? "until " : "live "}
+            {new Date(room.nextUp.status === "live" ? room.nextUp.archiveAt : room.nextUp.liveFrom).toLocaleString(undefined, {
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+            })}{" "}
+            · <a href="/admin/schedule">Schedule</a>
           </p>
         )}
 

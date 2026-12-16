@@ -30,16 +30,17 @@ export async function GET() {
   // The Supabase scheduled job reads this to know where to send its every-5-minutes call.
   if (!/localhost|127\.0\.0\.1/.test(site) && (await getSetting("site_url")) !== site) await setSetting("site_url", site);
 
-  // Each room's next scheduled lesson.
+  // Each room's live lesson, or its next scheduled one.
   const { data: upcoming } = await db
     .from("schedule_items")
-    .select("title, starts_at, room_ids, status")
-    .in("status", ["scheduled", "prepared"])
-    .gt("starts_at", new Date().toISOString())
-    .order("starts_at");
+    .select("title, live_from, archive_at, room_ids, status")
+    .in("status", ["scheduled", "prepared", "live"])
+    .gt("archive_at", new Date().toISOString())
+    .order("live_from");
   const nextFor = (id) => {
-    const item = (upcoming || []).find((u) => u.room_ids.includes(id));
-    return item ? { title: item.title, startsAt: item.starts_at, status: item.status } : null;
+    const mine = (upcoming || []).filter((u) => u.room_ids.includes(id));
+    const item = mine.filter((u) => u.status === "live").pop() || mine.find((u) => u.status !== "live");
+    return item ? { title: item.title, liveFrom: item.live_from, archiveAt: item.archive_at, status: item.status } : null;
   };
 
   return NextResponse.json({

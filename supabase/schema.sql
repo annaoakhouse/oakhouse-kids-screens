@@ -86,23 +86,29 @@ create table if not exists public.settings (
 -- Optional short link for each room's TV, e.g. oakhouse.link/tv2
 alter table public.rooms add column if not exists short_link text;
 
--- A lesson planned ahead: which deck, when, and in which rooms.
+-- A lesson planned ahead: which deck, which rooms, and the window it's on screen
+-- (from live_from until archive_at, usually Thursday evening to Sunday lunchtime).
 create table if not exists public.schedule_items (
   id uuid primary key default gen_random_uuid(),
   slides_url text not null,
   presentation_id text not null,
   title text not null,
-  starts_at timestamptz not null,
+  live_from timestamptz not null,
+  archive_at timestamptz not null,
   room_ids uuid[] not null default '{}',
   lesson_id uuid references public.lessons(id) on delete set null,
-  status text not null default 'scheduled' check (status in ('scheduled', 'prepared', 'live', 'done', 'error')),
+  status text not null default 'scheduled' check (status in ('scheduled', 'prepared', 'live', 'archived', 'error')),
   error text,
   prepared_at timestamptz,
-  live_at timestamptz,
+  went_live_at timestamptz,
+  last_reset_at timestamptz,   -- last time the TVs were sent back to slide 1 before a service
+  archived_at timestamptz,
   locked_until timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  check (archive_at > live_from)
 );
-create index if not exists schedule_items_starts_at on public.schedule_items (starts_at);
+create index if not exists schedule_items_live_from on public.schedule_items (live_from);
+create index if not exists schedule_items_archive_at on public.schedule_items (archive_at);
 
 -- Only the app's server can use these two tables.
 alter table public.settings enable row level security;
@@ -113,6 +119,12 @@ revoke all on public.settings, public.schedule_items from anon, authenticated;
 -- A random secret the scheduled job sends with every call, so only it can trigger the scheduler.
 insert into public.settings (key, value)
 values ('cron_secret', encode(extensions.gen_random_bytes(24), 'hex'))
+on conflict (key) do nothing;
+
+-- Service times (wall-clock, in time_zone). The first one listed starts the week.
+insert into public.settings (key, value) values
+  ('services', '[{"day":4,"time":"18:00"},{"day":0,"time":"08:30"},{"day":0,"time":"10:45"}]'),
+  ('time_zone', 'America/Los_Angeles')
 on conflict (key) do nothing;
 
 -- Every 5 minutes, call the app's /api/cron. The site address is saved into settings
