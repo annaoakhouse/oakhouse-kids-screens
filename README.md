@@ -2,7 +2,7 @@
 
 Show Google Slides on classroom TVs. The **slides creator** pastes a link, and the **classroom leader** runs the lesson from their phone.
 
-This is a working prototype: it covers loading slides into a room, showing them on any TV, and the phone remote. It doesn't do scheduling by service time yet (see "Next steps").
+This is a working prototype: it covers loading slides into a room, showing them on any TV, and the phone remote. 
 
 ## How it works
 
@@ -27,6 +27,15 @@ The app uses the **Oakhouse Kids Brand Guide**:
 - Narin (Light, Regular, Medium and Bold) for body text
 
 These fonts were downloaded from free font sites and don't include license details. Before the app goes public, confirm the licenses allow web use. The designer of the brand guide would know.
+
+## Scheduling
+
+On **`/admin/schedule`**, paste a deck link and pick a date, a service time and one or more rooms. Then:
+- **18 hours before**, the deck is turned into TV images and its Drive videos are copied.
+- **30 minutes before**, any edits made since are picked up, and the lesson goes on each chosen TV at slide 1.
+- **3 hours after**, it's marked done.
+
+A Supabase scheduled job (`oakhouse-kids-screens-tick`, under Integrations → Cron in Supabase) calls `/api/cron` every 5 minutes. It sends a secret stored in the `settings` table, so nobody else can trigger it. The site's address is saved to `settings` automatically the first time `/admin` loads. `supabase/schema.sql` sets all of this up. The Setup check's **Scheduler** section confirms it's running.
 
 ## Videos and animations
 
@@ -98,10 +107,9 @@ Test each TV once: load a deck, scan the QR code, and tap Next a few times.
 
 ## Next steps
 
-1. **Scheduling:** choose a room, service time and deck ahead of time, for example "Room 3, Sundays 9:00 → this week's lesson". Each deck is then pulled in automatically on Saturday night.
-2. **Drive folder picker:** let creators pick a deck from the Kids Ministry folder instead of pasting a link.
-3. **Real sign-in:** creators sign in with their Google accounts instead of a shared password. The same approach as Grove's permission tiers could work.
-4. **All-rooms view:** one page that shows what every TV is showing right now.
+1. **Drive folder picker:** let creators pick a deck from the Kids Ministry folder instead of pasting a link.
+2. **Real sign-in:** creators sign in with their Google accounts instead of a shared password. The same approach as Grove's permission tiers could work.
+3. **All-rooms view:** one page that shows what every TV is showing right now.
 
 ## Files
 
@@ -113,6 +121,9 @@ app/r/[code]/                phone remote
 app/api/admin/rooms          add, list and remove rooms
 app/api/admin/lessons        turn a Slides deck into images and put it on a room
 app/api/admin/videos         copy the lesson's Drive videos into storage, one per call
+app/admin/schedule/          schedule page
+app/api/admin/schedule       add, list, prepare, show and remove scheduled lessons
+app/api/cron                 the every-5-minutes scheduler run (lib/schedule.js)
 app/api/control              Next / Back / jump / blank / play / pause / restart (checks the remote's secret)
 lib/google.js                Google Slides API (slide images, speaker notes, videos, animation check)
 lib/videos.js                copies a Drive video into Supabase storage
