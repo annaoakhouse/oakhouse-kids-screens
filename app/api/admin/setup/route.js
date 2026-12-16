@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { accessToken, presentationIdFrom, serviceAccountEmail } from "@/lib/google";
+import { supabaseUrl } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,13 @@ export async function GET(req) {
   };
   for (const [key, where] of Object.entries(need)) {
     add("Settings", key, !!env[key], `Add ${key} in Vercel → Settings → Environment Variables (${where}), then redeploy.`);
+  }
+
+  if (env.NEXT_PUBLIC_SUPABASE_URL) {
+    const typed = env.NEXT_PUBLIC_SUPABASE_URL.trim().replace(/\/+$/, "");
+    const base = supabaseUrl();
+    add("Settings", "Supabase address looks right", /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base),
+      `NEXT_PUBLIC_SUPABASE_URL should look like https://abcd1234.supabase.co (nothing after .co). Yours is ${typed}.`, true);
   }
 
   let googleKey = null;
@@ -48,7 +56,7 @@ export async function GET(req) {
 
   // 2. Supabase
   if (env.NEXT_PUBLIC_SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
-    const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+    const admin = createClient(supabaseUrl(), env.SUPABASE_SERVICE_ROLE_KEY.trim(), { auth: { persistSession: false } });
     const runSchema = "In Supabase open SQL Editor → New query, paste all of supabase/schema.sql, and click Run.";
 
     const rooms = await admin.from("rooms").select("id").limit(1);
@@ -57,7 +65,10 @@ export async function GET(req) {
         `Supabase said: “${rooms.error.message}”. Check NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY were copied from the same project.`);
     } else {
       add("Supabase", "Can connect", true);
-      add("Supabase", "Tables are set up", !rooms.error, runSchema);
+      add("Supabase", "Tables are set up", !rooms.error,
+        rooms.error && !/does not exist|schema cache|PGRST205|42P01/i.test(rooms.error.message + rooms.error.code)
+          ? `Supabase said: “${rooms.error.message}”. ${runSchema} If it still fails, check NEXT_PUBLIC_SUPABASE_URL is just https://abcd1234.supabase.co.`
+          : runSchema);
       if (!rooms.error) {
         const v = await admin.from("rooms").select("video_playing, video_nonce, lesson_rev").limit(1);
         const l = await admin.from("lessons").select("aspect, warnings").limit(1);
@@ -74,7 +85,7 @@ export async function GET(req) {
   }
 
   if (env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    const anon = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+    const anon = createClient(supabaseUrl(), env.NEXT_PUBLIC_SUPABASE_ANON_KEY.trim(), { auth: { persistSession: false } });
     const r = await anon.from("rooms").select("id").limit(1);
     add("Supabase", "TVs and phones can read rooms", !r.error,
       `Supabase said: “${r.error?.message}”. Check NEXT_PUBLIC_SUPABASE_ANON_KEY, and run supabase/schema.sql so the read rules exist.`);
