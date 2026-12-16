@@ -52,7 +52,7 @@ These fonts were downloaded from free font sites and don't include license detai
 ## Setup (about 45 minutes, once)
 
 ### 1. Supabase (database and image storage)
-1. Create a new project at supabase.com. It can live in the same account as Grove.
+1. Create a new project at supabase.com. Any Supabase account works, because this app shares nothing with other projects. Copy all three keys in step 3 from this same project.
 2. Open **SQL Editor → New query**, paste in all of `supabase/schema.sql`, and click **Run**. This creates the tables, the security rules, realtime, and the `slides` image bucket.
 3. From **Project Settings → API**, copy the Project URL, the `anon` key and the `service_role` key.
 
