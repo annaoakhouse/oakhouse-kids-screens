@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { roomCode, remoteToken, siteUrl } from "@/lib/codes";
 import { serviceAccountEmail } from "@/lib/google";
+import { getSetting, setSetting } from "@/lib/schedule";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +22,26 @@ export async function GET() {
   const db = supabaseAdmin();
   const { data: rooms, error } = await db
     .from("rooms")
-    .select("id, code, name, slide_index, blank, lesson:lessons(id, title, source_url, slides, warnings, created_at), secret:room_secrets(remote_token)")
+    .select("id, code, name, short_link, slide_index, blank, lesson:lessons(id, title, source_url, slides, warnings, created_at), secret:room_secrets(remote_token)")
     .order("name");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const site = siteUrl();
+  // The Supabase scheduled job reads this to know where to send its every-5-minutes call.
+  if (!/localhost|127\.0\.0\.1/.test(site) && (await getSetting("site_url")) !== site) await setSetting("site_url", site);
+
+  // Each room's next scheduled lesson.
+  const { data: upcoming } = await db
+    .from("schedule_items")
+    .select("title, starts_at, room_ids, status")
+    .in("status", ["scheduled", "prepared"])
+    .gt("starts_at", new Date().toISOString())
+    .order("starts_at");
+  const nextFor = (id) => {
+    const item = (upcoming || []).find((u) => u.room_ids.includes(id));
+    return item ? { title: item.title, startsAt: item.starts_at, status: item.status } : null;
+  };
+
   return NextResponse.json({
     serviceAccount: serviceAccountEmail(),
     site,
@@ -35,6 +51,7 @@ export async function GET() {
         id: r.id,
         code: r.code,
         name: r.name,
+        shortLink: r.short_link || null,
         slideIndex: r.slide_index,
         blank: r.blank,
         lesson: r.lesson
@@ -49,6 +66,7 @@ export async function GET() {
               videos: videoSummary(r.lesson.slides),
             }
           : null,
+        nextUp: nextFor(r.id),
         tvUrl: `${site}/tv/${r.code}`,
         remoteUrl: secret ? `${site}/r/${r.code}?k=${secret.remote_token}` : null,
       };
@@ -83,6 +101,21 @@ export async function DELETE(req) {
   const { id } = await req.json().catch(() => ({}));
   if (!id) return NextResponse.json({ error: "Missing room." }, { status: 400 });
   const { error } = await supabaseAdmin().from("rooms").delete().eq("id", id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true });
+}
+
+// Edit a room's name or short link. body: { id, name?, shortLink? }
+export async function PATCH(req) {
+  const { id, name, shortLink } = await req.json().catch(() => ({}));
+  if (!id) return NextResponse.json({ error: "Missing room." }, { status: 400 });
+  const fields = {};
+  if (typeof name === "string" && name.trim()) fields.name = name.trim().slice(0, 60);
+  if (typeof shortLink === "string") {
+    // Store without https:// so it reads nicely; "" clears it.
+    fields.short_link = shortLink.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "").slice(0, 120) || null;
+  }
+  const { error } = await supabaseAdmin().from("rooms").update(fields).eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

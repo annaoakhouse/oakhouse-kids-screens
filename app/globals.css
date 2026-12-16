@@ -90,6 +90,54 @@ button { cursor: pointer; }
 .warn-row .mark { background: var(--tangerine); }
 .setup-group .load { margin-top: 10px; }
 
+
+/* ---------- Admin header nav ---------- */
+.admin-title { flex: 1 1 260px; }
+.admin-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.admin-nav a { color: var(--ink); background: rgba(255,255,255,.75); border: 2px solid var(--ink); border-radius: 99px; padding: 8px 14px; font-weight: 700; font-size: 15px; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.admin-nav a[aria-current="page"] { background: var(--ink); color: var(--sun); }
+.short-link { font-size: 15px; }
+.short-link a { color: var(--tomato); font-size: 16px; }
+.short-edit { display: flex; gap: 6px; flex-wrap: wrap; }
+.short-edit input { flex: 1 1 160px; padding: 9px 11px; border: 2px solid var(--line); border-radius: 10px; font-size: 16px; background: var(--cream); }
+.next-up a { color: var(--blue); font-weight: 700; }
+
+/* ---------- Schedule ---------- */
+.schedule { padding-bottom: 48px; }
+.scheduler-line { margin: 20px 0 0; font-size: 14px; color: var(--pine); font-weight: 600; }
+.scheduler-line.bad { color: #c23a1d; }
+.panel { background: #fff; border: 2px solid var(--ink); border-radius: 18px; padding: 18px; margin-top: 18px; box-shadow: 5px 5px 0 var(--sun); }
+.panel h2 { margin: 0 0 6px; font: 400 28px/1.05 var(--heading); text-transform: uppercase; letter-spacing: .02em; }
+.sched-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: 14px; }
+.field { display: grid; gap: 6px; align-content: start; }
+.field.wide { grid-column: 1 / -1; }
+.field > span { font-weight: 700; font-size: 14px; }
+.field input { padding: 11px 12px; border: 2px solid var(--line); border-radius: 12px; font-size: 16px; background: var(--cream); min-height: 44px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.chip { border: 2px solid var(--ink); background: #fff; color: var(--ink); border-radius: 99px; padding: 8px 14px; font-weight: 700; min-height: 44px; }
+.chip.on { background: var(--ink); color: var(--sun); }
+.chips input[type="time"] { width: 140px; }
+.linkish { background: none; border: 0; padding: 4px 0; color: var(--blue); font-weight: 700; justify-self: start; text-decoration: underline; }
+.times-edit { display: flex; gap: 8px; flex-wrap: wrap; }
+.times-edit input { flex: 1 1 180px; }
+.day h3 { margin: 18px 0 4px; font: 400 26px/1.1 var(--script); color: var(--tomato); }
+.sched-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 2px solid var(--line); }
+.sched-time { font: 400 22px/1.1 var(--heading); }
+.sched-title { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-weight: 700; font-size: 17px; }
+.sched-title a { color: var(--ink); }
+.sched-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.status { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+.st-scheduled { background: #e7f4fa; color: #145f88; }
+.st-ready { background: #def3ea; color: #1d6e50; }
+.st-live { background: var(--tomato); color: #fff; }
+.st-done { background: #eee; color: #555; }
+.st-error { background: #fde3dc; color: #a3261b; }
+.past summary { cursor: pointer; font: 400 24px/1.1 var(--heading); text-transform: uppercase; }
+@media (max-width: 640px) {
+  .sched-row { grid-template-columns: 1fr; }
+  .sched-actions { justify-content: flex-start; }
+}
+
 /* ---------- TV player ---------- */
 .tv { position: fixed; inset: 0; background: #000; color: #fff; overflow: hidden; cursor: none; }
 .tv-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100vw, calc(100vh * var(--ar))); height: min(100vh, calc(100vw / var(--ar))); }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { accessToken, presentationIdFrom, serviceAccountEmail } from "@/lib/google";
 import { supabaseUrl } from "@/lib/supabase";
+import { siteUrl } from "@/lib/codes";
 
 export const dynamic = "force-dynamic";
 
@@ -126,6 +127,35 @@ export async function GET(req) {
             `The app can't open that deck. Share it, or the folder it's in, with ${serviceAccountEmail()} as a Viewer.`);
         }
       }
+    }
+  }
+
+  // 4. Automatic scheduler (a Supabase scheduled job calls /api/cron every 5 minutes)
+  if (env.NEXT_PUBLIC_SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+    const admin = createClient(supabaseUrl(), env.SUPABASE_SERVICE_ROLE_KEY.trim(), { auth: { persistSession: false } });
+    const runSchema = "In Supabase open SQL Editor → New query, paste all of supabase/schema.sql, and click Run. It's safe to run again.";
+    const items = await admin.from("schedule_items").select("id").limit(1);
+    add("Scheduler", "Schedule table is set up", !items.error, runSchema);
+    const settings = await admin.from("settings").select("key, value");
+    if (settings.error) {
+      add("Scheduler", "Settings table is set up", false, runSchema);
+    } else {
+      const map = Object.fromEntries(settings.data.map((r) => [r.key, r.value]));
+      add("Scheduler", "Scheduler secret exists", !!map.cron_secret, runSchema);
+      const site = siteUrl();
+      if (!/localhost|127\.0\.0\.1/.test(site) && map.site_url !== site) {
+        await admin.from("settings").upsert({ key: "site_url", value: site, updated_at: new Date().toISOString() });
+        map.site_url = site;
+      }
+      add("Scheduler", "Scheduler knows this site's address", !!map.site_url,
+        "Set NEXT_PUBLIC_SITE_URL in Vercel to this site's address and redeploy.");
+      const last = map.cron_last_run ? new Date(map.cron_last_run) : null;
+      const fresh = last && Date.now() - last < 20 * 60000;
+      add("Scheduler", fresh ? `Scheduler is running (last checked ${Math.max(1, Math.round((Date.now() - last) / 60000))} min ago)` : "Scheduler is running", !!fresh,
+        last
+          ? `It last checked in ${Math.round((Date.now() - last) / 60000)} minutes ago; it should run every 5 minutes. In Supabase open Integrations → Cron and make sure the job “oakhouse-kids-screens-tick” is active, then look at its recent runs for errors.`
+          : "It hasn't run yet. It starts within 5 minutes of this check first running, so check again shortly. If it still hasn't run, make sure the “oakhouse-kids-screens-tick” job exists in Supabase → Integrations → Cron (supabase/schema.sql creates it).",
+        !last);
     }
   }
 

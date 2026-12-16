@@ -71,3 +71,67 @@ end $$;
 insert into storage.buckets (id, name, public)
 values ('slides', 'slides', true)
 on conflict (id) do nothing;
+
+-- ============================================================================
+-- Scheduling (added later; safe to run again)
+-- ============================================================================
+
+-- Small key/value settings: service times, the scheduler's secret, the site address.
+create table if not exists public.settings (
+  key text primary key,
+  value text,
+  updated_at timestamptz not null default now()
+);
+
+-- Optional short link for each room's TV, e.g. oakhouse.link/tv2
+alter table public.rooms add column if not exists short_link text;
+
+-- A lesson planned ahead: which deck, when, and in which rooms.
+create table if not exists public.schedule_items (
+  id uuid primary key default gen_random_uuid(),
+  slides_url text not null,
+  presentation_id text not null,
+  title text not null,
+  starts_at timestamptz not null,
+  room_ids uuid[] not null default '{}',
+  lesson_id uuid references public.lessons(id) on delete set null,
+  status text not null default 'scheduled' check (status in ('scheduled', 'prepared', 'live', 'done', 'error')),
+  error text,
+  prepared_at timestamptz,
+  live_at timestamptz,
+  locked_until timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists schedule_items_starts_at on public.schedule_items (starts_at);
+
+-- Only the app's server can use these two tables.
+alter table public.settings enable row level security;
+alter table public.schedule_items enable row level security;
+grant select, insert, update, delete on public.settings, public.schedule_items to service_role;
+revoke all on public.settings, public.schedule_items from anon, authenticated;
+
+-- A random secret the scheduled job sends with every call, so only it can trigger the scheduler.
+insert into public.settings (key, value)
+values ('cron_secret', encode(extensions.gen_random_bytes(24), 'hex'))
+on conflict (key) do nothing;
+
+-- Every 5 minutes, call the app's /api/cron. The site address is saved into settings
+-- automatically the first time someone opens the creator or schedule page.
+create extension if not exists pg_cron;
+create extension if not exists pg_net with schema extensions;
+select cron.schedule(
+  'oakhouse-kids-screens-tick',
+  '*/5 * * * *',
+  $job$
+    select net.http_post(
+      url := (select value from public.settings where key = 'site_url') || '/api/cron',
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'x-cron-secret', (select value from public.settings where key = 'cron_secret')
+      ),
+      body := '{}'::jsonb,
+      timeout_milliseconds := 290000
+    )
+    where exists (select 1 from public.settings where key = 'site_url');
+  $job$
+);

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import AdminHeader from "./AdminHeader";
 
 export default function Admin() {
   const [data, setData] = useState(null);
@@ -46,17 +47,7 @@ export default function Admin() {
 
   return (
     <>
-      <header className="admin-top">
-        <div className="wrap">
-          <img className="logo" src="/brand/wordmark.png" alt="Oakhouse Kids" />
-          <div>
-            <h1>Classroom Screens</h1>
-            <p>
-              Put a Google Slides deck on any classroom TV · <a href="/admin/setup">Setup check</a>
-            </p>
-          </div>
-        </div>
-      </header>
+      <AdminHeader title="Classroom Screens" subtitle="Put a Google Slides deck on any classroom TV" />
 
       <main className="wrap">
         <div className="notice">
@@ -200,6 +191,23 @@ function RoomCard({ room, onChange }) {
           )}
         </div>
 
+        {room.nextUp && (
+          <p className="lesson-line next-up">
+            Next up:{" "}
+            <strong>
+              {new Date(room.nextUp.startsAt).toLocaleString(undefined, {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </strong>{" "}
+            · {room.nextUp.title} ({room.nextUp.status === "prepared" ? "ready" : "scheduled"}) ·{" "}
+            <a href="/admin/schedule">Schedule</a>
+          </p>
+        )}
+
         <form
           className="load"
           onSubmit={(e) => {
@@ -262,8 +270,9 @@ function RoomCard({ room, onChange }) {
         )}
 
         <div className="links">
+          <ShortLink room={room} onChange={onChange} />
           <div>
-            TV address: <a href={room.tvUrl} target="_blank" rel="noreferrer">{room.tvUrl}</a>
+            Full TV address: <a href={room.tvUrl} target="_blank" rel="noreferrer">{room.tvUrl}</a>
           </div>
           {room.remoteUrl && (
             <div>
@@ -275,11 +284,70 @@ function RoomCard({ room, onChange }) {
       </div>
 
       <div className="room-foot">
-        <span>Type the TV address once in the TV&apos;s browser and bookmark it.</span>
+        <span>Type the short link once in the TV&apos;s browser and bookmark it.</span>
         <button className="btn danger" onClick={remove}>
           Remove
         </button>
       </div>
     </section>
+  );
+}
+
+// The room's short link (e.g. oakhouse.link/tv2), with an inline editor.
+function ShortLink({ room, onChange }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(room.shortLink || "");
+  const [saving, setSaving] = useState(false);
+
+  async function save(e) {
+    e.preventDefault();
+    setSaving(true);
+    await fetch("/api/admin/rooms", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: room.id, shortLink: value }),
+    });
+    setSaving(false);
+    setEditing(false);
+    onChange();
+  }
+
+  if (editing) {
+    return (
+      <form className="short-edit" onSubmit={save}>
+        <input
+          id={`short-${room.id}`}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="oakhouse.link/tv1"
+          aria-label="Short link"
+        />
+        <button className="btn quiet" disabled={saving}>{saving ? "Saving…" : "Save"}</button>
+        <button type="button" className="btn danger" onClick={() => setEditing(false)}>Cancel</button>
+      </form>
+    );
+  }
+
+  return (
+    <div className="short-link">
+      Short link:{" "}
+      {room.shortLink ? (
+        <a href={`https://${room.shortLink}`} target="_blank" rel="noreferrer">
+          <strong>{room.shortLink}</strong>
+        </a>
+      ) : (
+        <span>none yet</span>
+      )}{" "}
+      <button
+        type="button"
+        className="linkish"
+        onClick={() => {
+          setValue(room.shortLink || "");
+          setEditing(true);
+        }}
+      >
+        {room.shortLink ? "Edit" : "Add"}
+      </button>
+    </div>
   );
 }

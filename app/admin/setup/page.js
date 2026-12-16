@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import AdminHeader from "../AdminHeader";
 
 export default function SetupCheck() {
   const [data, setData] = useState(null);
@@ -22,21 +23,11 @@ export default function SetupCheck() {
     run(false);
   }, []);
 
-  const groups = ["Settings", "Supabase", "Google"];
+  const groups = ["Settings", "Supabase", "Google", "Scheduler"];
 
   return (
     <>
-      <header className="admin-top">
-        <div className="wrap">
-          <img className="logo" src="/brand/wordmark.png" alt="Oakhouse Kids" />
-          <div>
-            <h1>Setup check</h1>
-            <p>
-              Each line turns green when that part is ready. <a href="/admin">Back to rooms</a>
-            </p>
-          </div>
-        </div>
-      </header>
+      <AdminHeader title="Setup check" subtitle="Each line turns green when that part is ready." />
 
       <main className="wrap setup">
         {data && (
